@@ -120,6 +120,13 @@ body.selecting .toast{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .budgetrow .top{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .budgetrow input{width:110px;padding:6px 8px;font-size:15px;text-align:right}
 .chart svg{width:100%;height:auto;display:block}
+.login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.login .box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px}
+.login h1{margin:0;font-size:24px}
+.login .who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.login .who button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r);padding:24px 10px;font:inherit;font-size:18px;font-weight:700}
+.login input{text-align:center;font-family:var(--f-num);font-size:22px;letter-spacing:.3em}
+body.locked .wrap,body.locked .tabs,body.locked .fab{display:none!important}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
 </style>
 </head>
@@ -134,6 +141,7 @@ body.selecting .toast{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 <button class="fab" id="fab" type="button" hidden></button>
 <nav class="tabs" id="tabs"></nav>
 <div id="sheetRoot"></div>
+<div class="login" id="login" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <script>
 "use strict";
@@ -163,7 +171,8 @@ const T={
   shareCalc:"Monatsanteil: {s}",language:"Sprache",drive:"Google Drive",connect:"Mit Google Drive verbinden",syncNow:"Jetzt abgleichen",
   notLinked:"Nicht verbunden. Daten liegen nur auf diesem Gerät.",synced:"Alles in Drive gespeichert, zuletzt um {t} Uhr.",pending:"Änderungen sind noch nicht in Drive.",
   backup:"Sicherung",export:"Sicherung herunterladen",import:"Sicherung einspielen",deleted:"Gelöscht",saved:"Gespeichert",confirmDel:"Wirklich löschen? Nochmal tippen",
-  cats:"Kategorien",catHint:"Namen werden sofort gespeichert. Pfeile ändern die Reihenfolge.",selectMode:"Mehrere verschieben",moveTo:"Verschieben nach",move:"Verschieben",selected:"{n} ausgewählt",moved:"{n} Posten verschoben",catDelInfo:"Löschen? {n} Posten werden „Ohne Kategorie“. Nochmal tippen",noCat:"Ohne Kategorie",selHint:"Tippe die Ausgaben an, die du verschieben willst.",empty:"Noch keine Posten.",search:"Suchen: Name, Betrag, Kategorie, Notiz",hits:"{n} Treffer",noHits:"Keine Treffer.",clearSearch:"Suche leeren",lastPay:"letzte Zahlung"},
+  cats:"Kategorien",catHint:"Namen werden sofort gespeichert. Pfeile ändern die Reihenfolge.",selectMode:"Mehrere verschieben",moveTo:"Verschieben nach",move:"Verschieben",selected:"{n} ausgewählt",moved:"{n} Posten verschoben",catDelInfo:"Löschen? {n} Posten werden „Ohne Kategorie“. Nochmal tippen",noCat:"Ohne Kategorie",selHint:"Tippe die Ausgaben an, die du verschieben willst.",empty:"Noch keine Posten.",search:"Suchen: Name, Betrag, Kategorie, Notiz",hits:"{n} Treffer",noHits:"Keine Treffer.",clearSearch:"Suche leeren",lastPay:"letzte Zahlung",
+  login:"Anmelden",who:"Wer bist du?",pin:"PIN",pinNew:"PIN festlegen (mind. 4 Ziffern)",pinRepeat:"PIN wiederholen",wrongPin:"PIN falsch",pinShort:"Mindestens 4 Ziffern",pinMismatch:"Die PINs stimmen nicht überein",back:"Zurück",noPinPinar:"Für Pinar ist noch keine PIN festgelegt. Olgun muss sich zuerst anmelden und sie in den Einstellungen festlegen.",account:"Anmeldung",loggedAs:"Angemeldet als {n}",logout:"Abmelden",changePin:"Meine PIN ändern",setPinP:"PIN für Pinar festlegen",pinSaved:"PIN gespeichert"},
  tr:{title:"Ev Bütçesi",settings:"Ayarlar",month:"Ay",items:"Kalemler",budget:"Bütçe",goals:"Hedefler",
   income:"Gelirler",expenses:"Giderler",saving:"Birikim",rest:"Kalan",due:"Ödeme ayı",share:"Aylık pay",
   dueHint:"Bu ay gerçekten ödenecek olanlar",shareHint:"Her şey aya bölünmüş (yedek dahil)",
@@ -179,7 +188,8 @@ const T={
   shareCalc:"Aylık pay: {s}",language:"Dil",drive:"Google Drive",connect:"Google Drive'a bağlan",syncNow:"Şimdi eşitle",
   notLinked:"Bağlı değil. Veriler sadece bu cihazda.",synced:"Her şey Drive'da, son eşitleme {t}.",pending:"Değişiklikler henüz Drive'da değil.",
   backup:"Yedekleme",export:"Yedeği indir",import:"Yedeği yükle",deleted:"Silindi",saved:"Kaydedildi",confirmDel:"Gerçekten silinsin mi? Tekrar dokunun",
-  cats:"Kategoriler",catHint:"İsimler hemen kaydedilir. Oklar sırayı değiştirir.",selectMode:"Birden fazla taşı",moveTo:"Şuraya taşı",move:"Taşı",selected:"{n} seçildi",moved:"{n} kalem taşındı",catDelInfo:"Silinsin mi? {n} kalem „Kategorisiz“ olur. Tekrar dokunun",noCat:"Kategorisiz",selHint:"Taşımak istediğin giderlere dokun.",empty:"Henüz kalem yok.",search:"Ara: isim, tutar, kategori, not",hits:"{n} sonuç",noHits:"Sonuç yok.",clearSearch:"Aramayı temizle",lastPay:"son ödeme"}
+  cats:"Kategoriler",catHint:"İsimler hemen kaydedilir. Oklar sırayı değiştirir.",selectMode:"Birden fazla taşı",moveTo:"Şuraya taşı",move:"Taşı",selected:"{n} seçildi",moved:"{n} kalem taşındı",catDelInfo:"Silinsin mi? {n} kalem „Kategorisiz“ olur. Tekrar dokunun",noCat:"Kategorisiz",selHint:"Taşımak istediğin giderlere dokun.",empty:"Henüz kalem yok.",search:"Ara: isim, tutar, kategori, not",hits:"{n} sonuç",noHits:"Sonuç yok.",clearSearch:"Aramayı temizle",lastPay:"son ödeme",
+  login:"Giriş",who:"Kimsin?",pin:"PIN",pinNew:"PIN belirle (en az 4 rakam)",pinRepeat:"PIN tekrar",wrongPin:"PIN yanlış",pinShort:"En az 4 rakam",pinMismatch:"PIN'ler aynı değil",back:"Geri",noPinPinar:"Pinar için henüz PIN yok. Olgun önce giriş yapıp ayarlardan belirlemeli.",account:"Giriş",loggedAs:"{n} olarak giriş yapıldı",logout:"Çıkış yap",changePin:"PIN'imi değiştir",setPinP:"Pinar için PIN belirle",pinSaved:"PIN kaydedildi"}
 };
 const MONTHS={de:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],
  tr:["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"]};
@@ -203,14 +213,48 @@ const SEED={version:1,updatedAt:"2026-11-13T00:00:00.000Z",
   {id:"abos",de:"Abos",tr:"Abonelikler",budget:null},
   {id:"bank",de:"Bank",tr:"Banka",budget:null},
   {id:"alltag",de:"Haushaltskonto (ING)",tr:"Günlük harcama (ING)",budget:null}],
- items:[],goals:[],
+ items:[],goals:[],users:[],
  deleted:{}};
 
 /* ================= Zustand ================= */
 const S={q:"",sel:null,data:null,view:"month",ym:ymOf(new Date()),mode:"due",edit:null};
 function load(){try{const d=JSON.parse(localStorage.getItem("hh_data")||"null");if(d&&d.items)return d}catch{}return structuredClone(SEED)}
 function persist(){S.data.updatedAt=nowIso();try{localStorage.setItem("hh_data",JSON.stringify(S.data))}catch{};scheduleSync()}
-S.data=load();
+S.data=load();if(!S.data.users)S.data.users=[];
+
+/* ================= Anmeldung (nur Ansichtstrennung, kein echter Datenschutz) ================= */
+const USERS={olgun:"Olgun",pinar:"Pinar"};
+S.user=null;try{const u=localStorage.getItem("hh_user");if(USERS[u])S.user=u}catch{}
+S.login={step:"who",user:null,setup:false,msg:""};
+const isP=()=>S.user==="pinar";
+const getUser=id=>(S.data.users||[]).find(u=>u.id===id);
+async function pinHash(u,p){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("haushalt|"+u+"|"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function setPin(id,pin,initial){
+  // Erste Einrichtung bekommt ein altes Datum, damit eine bereits in Drive gespeicherte PIN beim Abgleich gewinnt
+  const e={id,pin:await pinHash(id,pin),updatedAt:initial?"2000-01-01T00:00:00.000Z":nowIso()};
+  S.data.users=(S.data.users||[]).filter(u=>u.id!==id).concat(e);persist();
+}
+function renderLogin(){
+  const L=S.login,el=$("#login");el.hidden=false;
+  const lang=`<div class="seg"><button type="button" data-llang="de" aria-pressed="${LANG==="de"}">Deutsch</button><button type="button" data-llang="tr" aria-pressed="${LANG==="tr"}">Türkçe</button></div>`;
+  if(L.step==="who"){el.innerHTML=`<div class="box"><h1>${t("title")}</h1><p class="note" style="margin:0">${t("who")}</p><div class="who">${Object.entries(USERS).map(([k,n])=>`<button type="button" data-login="${k}">${n}</button>`).join("")}</div>${L.msg?`<div class="warnline">${esc(L.msg)}</div>`:""}${lang}</div>`;return}
+  el.innerHTML=`<form class="box" id="loginForm" autocomplete="off"><h1>${USERS[L.user]}</h1>
+    <label class="f">${L.setup?t("pinNew"):t("pin")}<input id="lPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${L.setup?"new-password":"current-password"}"></label>
+    ${L.setup?`<label class="f">${t("pinRepeat")}<input id="lPin2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password"></label>`:""}
+    <div class="btnrow" style="margin-top:0"><button type="submit" class="btn primary">${t("login")}</button><button type="button" class="btn" data-act="loginBack">${t("back")}</button></div></form>`;
+  setTimeout(()=>$("#lPin")?.focus(),50);
+}
+async function doLogin(){
+  const L=S.login,u=L.user,p=$("#lPin").value.trim();
+  if(!/^\d{4,}$/.test(p)){toast(t("pinShort"));return}
+  if(L.setup){if(p!==$("#lPin2").value.trim()){toast(t("pinMismatch"));return}await setPin(u,p,true)}
+  else if(await pinHash(u,p)!==getUser(u)?.pin){toast(t("wrongPin"));$("#lPin").value="";$("#lPin").focus();return}
+  S.user=u;try{localStorage.setItem("hh_user",u)}catch{};$("#toast").hidden=true;
+  S.login={step:"who",user:null,setup:false,msg:""};S.view="month";S.q="";
+  $("#login").hidden=true;$("#login").innerHTML="";render();
+}
+function logout(){S.user=null;try{localStorage.removeItem("hh_user")}catch{};S.sel=null;drawSelBar();closeSheet();S.login={step:"who",user:null,setup:false,msg:""};render()}
+document.addEventListener("submit",e=>{if(e.target.id==="loginForm"){e.preventDefault();doLogin()}});
 const cats=()=>S.data.categories.map((c,i)=>[c,i]).sort((a,b)=>(a[0].order??a[1])-(b[0].order??b[1])).map(x=>x[0]);
 const catById=id=>cats().find(c=>c.id===id);
 const COLORS=["#2f6f5e","#b4553a","#4a6aa5","#c08a2e","#7a4f9a","#2f8fa3","#8a8a3a","#a34a6e","#5f6f7a","#3f9a5a"];
@@ -240,8 +284,13 @@ const ICONS={"month": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fil
 function render(){
   document.documentElement.lang=LANG;
   $("#title").textContent=t("title");$("#tSettings").textContent=t("settings");
-  $("#tabs").innerHTML=["month","items","budget","goals"].map(k=>`<button type="button" data-tab="${k}" ${S.view===k?'aria-current="page"':""}>${ICONS[k]}${t(k)}</button>`).join("");
-  const fab=$("#fab");fab.hidden=!(S.view==="items"||S.view==="goals")||!!S.sel;fab.textContent=S.view==="goals"?t("newGoal"):t("newItem");
+  document.body.classList.toggle("locked",!S.user);
+  if(!S.user){$("#main").innerHTML="";renderLogin();return}
+  const TABS=isP()?["month","items"]:["month","items","budget","goals"];
+  if(!TABS.includes(S.view))S.view="month";
+  $("#tabs").style.gridTemplateColumns=`repeat(${TABS.length},1fr)`;
+  $("#tabs").innerHTML=TABS.map(k=>`<button type="button" data-tab="${k}" ${S.view===k?'aria-current="page"':""}>${ICONS[k]}${t(k)}</button>`).join("");
+  const fab=$("#fab");fab.hidden=isP()||!(S.view==="items"||S.view==="goals")||!!S.sel;fab.textContent=S.view==="goals"?t("newGoal"):t("newItem");
   const v={month:viewMonth,items:viewItems,budget:viewBudget,goals:viewGoals}[S.view];
   $("#main").innerHTML=v();updateDot();
 }
@@ -257,7 +306,9 @@ function viewMonth(){
       entries.map(([id,x])=>{const len=x/total*C;const s=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${catColor(id)}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"/>`;acc+=len;return s}).join("")+
       `<text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(t("expenses"))}</text><text x="70" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" font-family="ui-monospace,monospace">${Math.round(total).toLocaleString("de-DE")} €</text></svg>`}
   const legend=entries.map(([id,x])=>`<div class="lg"><i style="background:${catColor(id)}"></i><span>${esc(nm(catById(id)||{de:"Ohne Kategorie",tr:"Kategorisiz"}))}</span><span class="v">${eur(x)}</span></div>`).join("");
-  const special=m.special.length?m.special.map(i=>`<div class="row"><div class="n"><b>${esc(nm(i))}</b><span class="badge ${i.turnus===3?"q":"y"}">${i.turnus===3?t("quarterly"):t("yearly")}</span></div><span class="a">${eur(i.amount)}</span></div>`).join(""):`<p class="note">${t("noSpecial")}</p>`;
+  const P=isP();
+  const specL=P?m.special.filter(i=>i.kind==="out"):m.special;
+  const special=specL.length?specL.map(i=>`<div class="row"><div class="n"><b>${esc(nm(i))}</b><span class="badge ${i.turnus===3?"q":"y"}">${i.turnus===3?t("quarterly"):t("yearly")}</span></div><span class="a">${eur(i.amount)}</span></div>`).join(""):`<p class="note">${t("noSpecial")}</p>`;
   // Vorschau
   const months=[...Array(12)].map((_,k)=>ymAdd(S.ym,k));
   const rests=months.map(ym=>month(ym)[S.mode].rest);
@@ -269,11 +320,11 @@ function viewMonth(){
   return `${monthNav()}
   <div class="seg" role="group"><button type="button" data-mode="due" aria-pressed="${S.mode==="due"}">${t("due")}</button><button type="button" data-mode="share" aria-pressed="${S.mode==="share"}">${t("share")}</button></div>
   <p class="note" style="margin:-6px 0 0">${S.mode==="due"?t("dueHint"):t("shareHint")}</p>
-  <div class="tiles">${tile("t-in",t("income"),v.in)}${tile("t-out",t("expenses"),v.out)}${tile("t-save",t("saving"),v.save)}${tile("t-rest"+(v.rest<0?" neg":""),t("rest"),v.rest)}</div>
-  ${S.mode==="due"&&(m.reserveIn||m.reserveOut)?`<div class="warnline">${t("reserveIn")}: <b class="num">${eur(m.reserveIn)}</b>${m.reserveOut?`<br>${t("reserveOut")}: <b class="num">${eur(m.reserveOut)}</b>`:""}</div>`:""}
+  ${P?`<div class="tiles" style="grid-template-columns:1fr">${tile("t-out",t("expenses"),v.out)}</div>`:`<div class="tiles">${tile("t-in",t("income"),v.in)}${tile("t-out",t("expenses"),v.out)}${tile("t-save",t("saving"),v.save)}${tile("t-rest"+(v.rest<0?" neg":""),t("rest"),v.rest)}</div>`}
+  ${!P&&S.mode==="due"&&(m.reserveIn||m.reserveOut)?`<div class="warnline">${t("reserveIn")}: <b class="num">${eur(m.reserveIn)}</b>${m.reserveOut?`<br>${t("reserveOut")}: <b class="num">${eur(m.reserveOut)}</b>`:""}</div>`:""}
   <section class="sec"><h3>${t("byCat")}</h3>${total>0?`<div class="ringwrap">${ring}<div class="legend">${legend}</div></div>`:`<p class="note">–</p>`}</section>
   <section class="sec"><h3>${t("special")}</h3>${special}</section>
-  <section class="sec chart"><h3>${t("preview")}</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("preview"))}"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="var(--line)"/>${bars}</svg>${endList}</section>`;
+  ${P?"":`<section class="sec chart"><h3>${t("preview")}</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("preview"))}"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="var(--line)"/>${bars}</svg>${endList}</section>`}`;
 }
 function turnusBadge(i){return i.turnus===3?`<span class="badge q">${t("quarterly")}</span>`:i.turnus===12?`<span class="badge y">${t("yearly")}</span>`:""}
 function itemRow(i){
@@ -281,7 +332,8 @@ function itemRow(i){
   const startB=i.start&&i.start>S.ym?`<span class="badge q">${t("starts")} ${ymLabel(i.start,true)} ${i.start.slice(0,4)}</span>`:"";
   const endB=i.end?`<span class="badge end">${i.end<S.ym?t("ended"):t("ends")} ${ymLabel(i.end,true)} ${i.end.slice(0,4)}</span>`:"";
   const sub=i.turnus>1?`${eur(share(i))} ${t("perMonth")} · ${(i.months||[]).map(x=>MSHORT[LANG][x-1]).join(", ")}`:(i.note?esc(i.note):"");
-  return `<button type="button" class="rowbtn" data-item="${i.id}"><div class="row"><div class="n"><b>${esc(nm(i))}</b>${turnusBadge(i)}${startB}${endB}${sub?`<div class="m">${sub}</div>`:""}</div><span class="a">${eur(i.amount)}</span></div></button>`;
+  const inner=`<div class="row"><div class="n"><b>${esc(nm(i))}</b>${turnusBadge(i)}${startB}${endB}${sub?`<div class="m">${sub}</div>`:""}</div><span class="a">${eur(i.amount)}</span></div>`;
+  return isP()?`<div>${inner}</div>`:`<button type="button" class="rowbtn" data-item="${i.id}">${inner}</button>`;
 }
 function matchItem(i,q){
   const words=q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -300,15 +352,15 @@ function viewItems(){
   return `<div class="search" role="search"><input type="text" inputmode="search" id="q" value="${esc(S.q)}" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))}" autocomplete="off" enterkeyhint="search"><button type="button" id="qClear" aria-label="${esc(t("clearSearch"))}" ${S.q?"":"hidden"}>×</button></div><div id="itemList" style="display:flex;flex-direction:column;gap:14px">${itemsList()}</div>`;
 }
 function itemsList(){
-  const it=S.data.items;if(!it.length)return `<p class="note">${t("empty")}</p>`;
+  const it=isP()?S.data.items.filter(i=>i.kind==="out"):S.data.items;if(!it.length)return `<p class="note">${t("empty")}</p>`;
   const q=S.sel?"":S.q.trim();
   if(q){const l=it.filter(i=>matchItem(i,q)).sort((a,b)=>nm(a).localeCompare(nm(b)));
     return `<p class="note" style="margin:0">${t("hits",{n:l.length})}</p>`+(l.length?`<section class="sec">${l.map(i=>{const c=catById(i.cat);return itemRow(i).replace('</b>',`</b><span class="badge">${esc(i.kind==="out"?(c?nm(c):t("noCat")):i.kind==="in"?t("kIn"):t("kSave"))}</span>`)}).join("")}</section>`:`<p class="note">${t("noHits")}</p>`)}
   const grp=(title,list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(title)}</span><span class="num">${eur(sum)} ${t("perMonth")}</span></div>${list.map(itemRow).join("")}</section>`:"";
   const tot=l=>l.reduce((a,i)=>a+(active(i,S.ym)?share(i):0),0);
   const ins=it.filter(i=>i.kind==="in"),sav=it.filter(i=>i.kind==="save");
-  let h=S.sel?`<p class="note" style="margin:0">${t("selHint")}</p>`:`<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-act="selStart">${t("selectMode")}</button></div>`;
-  h+=S.sel?"":grp(t("income"),ins,tot(ins))+grp(t("saving"),sav,tot(sav));
+  let h=isP()?"":S.sel?`<p class="note" style="margin:0">${t("selHint")}</p>`:`<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-act="selStart">${t("selectMode")}</button></div>`;
+  h+=(S.sel||isP())?"":grp(t("income"),ins,tot(ins))+grp(t("saving"),sav,tot(sav));
   for(const c of cats()){const l=it.filter(i=>i.kind==="out"&&i.cat===c.id).sort((a,b)=>b.amount/b.turnus-a.amount/a.turnus);h+=grp(nm(c),l,tot(l))}
   const none=it.filter(i=>i.kind==="out"&&!catById(i.cat));h+=grp(t("noCat"),none,tot(none));
   return h;
@@ -386,10 +438,17 @@ function openGoal(id){
 }
 function openSettings(){
   const st=driveStatus();
-  openSheet(t("settings"),`
+  const pinIn=id=>`<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password">`;
+  const head=`
   <section class="sec" style="margin-top:12px"><h3>${t("language")}</h3><div class="seg"><button type="button" data-lang="de" aria-pressed="${LANG==="de"}">Deutsch</button><button type="button" data-lang="tr" aria-pressed="${LANG==="tr"}">Türkçe</button></div></section>
+  <section class="sec" style="margin-top:12px"><h3>${t("account")}</h3><p class="note" style="margin:0">${t("loggedAs",{n:USERS[S.user]})}</p>
+    ${isP()?"":`<div class="form" style="margin-top:0"><label class="f">${t("changePin")}${pinIn("pinSelf")}</label><div class="f" style="justify-content:flex-end"><button type="button" class="btn" data-act="setPin" data-user="olgun">${t("save")}</button></div>
+    <label class="f">${t("setPinP")}${pinIn("pinPinar")}</label><div class="f" style="justify-content:flex-end"><button type="button" class="btn" data-act="setPin" data-user="pinar">${t("save")}</button></div></div>`}
+    <div class="btnrow" style="margin-top:0"><button type="button" class="btn danger" data-act="logout">${t("logout")}</button></div></section>
   <section class="sec" style="margin-top:12px"><h3>${t("drive")}</h3><p class="status" style="margin:0">${esc(st)}</p>
-    <div class="btnrow" style="margin-top:0">${S.data.driveLinked||tokenValid()?`<button type="button" class="btn primary" data-act="sync">${t("syncNow")}</button>`:`<button type="button" class="btn primary" data-act="connect">${t("connect")}</button>`}</div></section>
+    <div class="btnrow" style="margin-top:0">${S.data.driveLinked||tokenValid()?`<button type="button" class="btn primary" data-act="sync">${t("syncNow")}</button>`:`<button type="button" class="btn primary" data-act="connect">${t("connect")}</button>`}</div></section>`;
+  if(isP())return openSheet(t("settings"),head);
+  openSheet(t("settings"),`${head}
   <section class="sec" style="margin-top:12px"><h3>${t("cats")}</h3><p class="note" style="margin:0">${t("catHint")}</p>${cats().map((c,k,a)=>`<div class="catrow"><label class="f">DE<input data-catde="${c.id}" value="${esc(c.de)}"></label><label class="f">TR<input data-cattr="${c.id}" value="${esc(c.tr)}"></label><div class="tools"><button type="button" class="btn" data-act="catUp" data-cat="${c.id}" ${k===0?"disabled":""} aria-label="nach oben">↑</button><button type="button" class="btn" data-act="catDown" data-cat="${c.id}" ${k===a.length-1?"disabled":""} aria-label="nach unten">↓</button><button type="button" class="btn danger" data-act="catDel" data-cat="${c.id}">${t("del")}</button></div></div>`).join("")}
     <div class="btnrow" style="margin-top:0"><button type="button" class="btn" data-act="addCat">+ ${t("cat")}</button></div></section>
   <section class="sec" style="margin-top:12px"><h3>${t("backup")}</h3><div class="btnrow" style="margin-top:0"><button type="button" class="btn" data-act="export">${t("export")}</button><button type="button" class="btn" data-act="import">${t("import")}</button></div>
@@ -399,6 +458,17 @@ function openSettings(){
 /* ================= Ereignisse ================= */
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button,[data-tab]");if(!b)return;
+  if(!S.user){
+    if(b.dataset.llang){LANG=b.dataset.llang;try{localStorage.setItem("hh_lang",LANG)}catch{};return render()}
+    if(b.dataset.login){const u=b.dataset.login;
+      if(getUser(u))S.login={step:"pin",user:u,setup:false,msg:""};
+      else if(u==="olgun")S.login={step:"pin",user:u,setup:true,msg:""};
+      else S.login={step:"who",user:null,setup:false,msg:t("noPinPinar")};
+      return renderLogin()}
+    if(b.dataset.act==="loginBack"){S.login={step:"who",user:null,setup:false,msg:""};return renderLogin()}
+    return;
+  }
+  if(isP()){const ok=b.id==="qClear"||b.id==="btnSettings"||b.dataset.mode||b.dataset.lang||["month","items"].includes(b.dataset.tab)||["prev","next","close","connect","sync","logout"].includes(b.dataset.act);if(!ok)return}
   if(b.id==="qClear"){S.q="";const q=$("#q");q.value="";b.hidden=true;$("#itemList").innerHTML=itemsList();q.focus();return}
   if(b.id==="btnSettings")return openSettings();
   if(b.id==="fab")return S.view==="goals"?openGoal():openItem();
@@ -410,6 +480,9 @@ document.addEventListener("click",async e=>{
   const act=b.dataset.act;if(!act)return;
   if(act==="prev"||act==="next"){S.ym=ymAdd(S.ym,act==="prev"?-1:1);return render()}
   if(act==="close")return closeSheet();
+  if(act==="logout")return logout();
+  if(act==="setPin"){const u=b.dataset.user,inp=$(u==="olgun"?"#pinSelf":"#pinPinar"),v=inp.value.trim();
+    if(!/^\d{4,}$/.test(v)){toast(t("pinShort"));return}await setPin(u,v,false);inp.value="";toast(t("pinSaved"));return}
   if(act==="saveItem"){readItemForm();const it=S.edit.it;const need=it.turnus===3?4:it.turnus===12?1:0;
     if(!it.de&&!it.tr){toast(t("nameDe"));return}
     if(need&&it.months.length!==need){toast(t("pickMonths",{n:need}));return}
@@ -433,10 +506,11 @@ document.addEventListener("click",async e=>{
   if(act==="connect")return connectDrive(false);
   if(act==="sync"){if(!tokenValid())return connectDrive(true);await syncNow();return openSettings()}
   if(act==="export"){const blob=new Blob([JSON.stringify(S.data,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Haushalt_Sicherung_"+new Date().toISOString().slice(0,10)+".json";a.click();return}
-  if(act==="import"){const p=$("#pickBackup");p.onchange=async()=>{try{const d=JSON.parse(await p.files[0].text());if(!d.items)throw 0;S.data={...structuredClone(SEED),...d};persist();closeSheet();render();toast(t("saved"))}catch{toast(LANG==="tr"?"Dosya geçersiz":"Datei ungültig")}};p.click();return}
+  if(act==="import"){const users0=S.data.users||[];const p=$("#pickBackup");p.onchange=async()=>{try{const d=JSON.parse(await p.files[0].text());if(!d.items)throw 0;S.data={...structuredClone(SEED),...d};if(!d.users)S.data.users=users0;persist();closeSheet();render();toast(t("saved"))}catch{toast(LANG==="tr"?"Dosya geçersiz":"Datei ungültig")}};p.click();return}
 });
 document.addEventListener("change",e=>{
   const el=e.target;
+  if(!S.user||isP())return;
   if(el.dataset.catde||el.dataset.cattr){const c=catById(el.dataset.catde||el.dataset.cattr);if(c){if(el.dataset.catde)c.de=el.value.trim();else c.tr=el.value.trim();c.updatedAt=nowIso();persist();render()}return}
   if(el.dataset.sel){if(el.checked)S.sel.add(el.dataset.sel);else S.sel.delete(el.dataset.sel);drawSelBar();return}
   if(el.dataset.budget){const c=catById(el.dataset.budget);const v=el.value.trim();c.budget=v===""?null:parseNum(v);c.updatedAt=nowIso();persist();render();return}
@@ -489,6 +563,12 @@ async function findOrCreate(name,parent,mime){
   return (await (await gfetch(`${API}?fields=id`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,mimeType:mime,...(parent?{parents:[parent]}:{})})})).json()).id;
 }
 const FOLDER="application/vnd.google-apps.folder";
+function mergeUsers(local,remote){
+  // bei Gleichstand gewinnt Drive (wichtig für die Ersteinrichtung auf einem neuen Gerät)
+  const map=new Map((local||[]).map(x=>[x.id,x]));
+  for(const r of remote||[]){const l=map.get(r.id);if(!l||(r.updatedAt||"")>=(l.updatedAt||""))map.set(r.id,r)}
+  return [...map.values()];
+}
 function mergeList(local,remote,deleted){
   const map=new Map((local||[]).map(x=>[x.id,x]));
   for(const r of remote||[]){const l=map.get(r.id);if(!l||(r.updatedAt||"")>(l.updatedAt||""))map.set(r.id,r)}
@@ -508,9 +588,9 @@ async function syncNow(){
     if(d.driveDataId){try{remote=await (await gfetch(`${API}/${d.driveDataId}?alt=media`)).json()}catch(e){if(e.code==="auth")throw e;d.driveDataId=null}}
     if(remote){
       for(const [id,ts] of Object.entries(remote.deleted||{}))if(!d.deleted[id]||d.deleted[id]<ts)d.deleted[id]=ts;
-      d.items=mergeList(d.items,remote.items,d.deleted);d.goals=mergeList(d.goals,remote.goals,d.deleted);d.categories=mergeList(d.categories,remote.categories,d.deleted);
+      d.items=mergeList(d.items,remote.items,d.deleted);d.goals=mergeList(d.goals,remote.goals,d.deleted);d.categories=mergeList(d.categories,remote.categories,d.deleted);d.users=mergeUsers(d.users,remote.users);
     }
-    const out={version:1,updatedAt:nowIso(),categories:d.categories,items:d.items,goals:d.goals,deleted:d.deleted};
+    const out={version:1,updatedAt:nowIso(),categories:d.categories,items:d.items,goals:d.goals,users:d.users||[],deleted:d.deleted};
     const blob=new Blob([JSON.stringify(out)],{type:"application/json"});
     const meta=d.driveDataId?{}:{name:DATA_NAME,parents:[d.driveAppId]};
     const b="hh"+uid();
