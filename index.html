@@ -263,6 +263,7 @@ label.f{font-size:13px;color:var(--on-surface-variant)}
 .row.inactive .n,.row.inactive .a{opacity:.45}
 .grp{gap:12px} .grp .num{text-align:right}
 .pos{color:var(--in)} .neg{color:var(--out)} .grp .num .pos,.grp .num .neg{font-weight:650}
+main{padding-bottom:96px}
 </style>
 </head>
 <body>
@@ -301,7 +302,7 @@ const T={
   save:"Speichern",del:"Löschen",cancel:"Schließen",newItem:"+ Posten",newGoal:"+ Ziel",editItem:"Posten bearbeiten",newItemT:"Neuer Posten",
   kIn:"Einnahme",kOut:"Ausgabe",kSave:"Sparen",perMonth:"pro Monat",ends:"endet",ended:"beendet",
   planned:"Geplant",limit:"Budget",over:"über Budget",noLimit:"Kein Budget gesetzt",budgetHint:"Monatsanteile je Kategorie im gewählten Monat. Trage ein Budget ein, um gewarnt zu werden.",
-  target:"Ziel",paid:"Bezahlt",open:"Offen",rate:"Rate pro Monat",monthsLeft:"noch ca. {n} Monate",done:"Erreicht",goalEdit:"Ziel bearbeiten",goalName:"Bezeichnung",
+  target:"Ziel",paid:"Bezahlt",alsoIn:"auch in",link:"Verknüpfter Posten",noLink:"– keiner –",linkHint:"Bezahlt wächst jeden Monat automatisch um die Zahlung des Postens. Die Rate kommt vom Posten.",open:"Offen",rate:"Rate pro Monat",monthsLeft:"noch ca. {n} Monate",done:"Erreicht",goalEdit:"Ziel bearbeiten",goalName:"Bezeichnung",
   pickMonths:"Wähle {n} Zahlmonat(e).",convert:"Betrag pro Zahlung von {a} auf {b} umgerechnet, damit der Monatsanteil gleich bleibt.",
   shareCalc:"Monatsanteil: {s}",language:"Sprache",drive:"Google Drive",connect:"Mit Google Drive verbinden",syncNow:"Jetzt abgleichen",
   notLinked:"Nicht verbunden. Daten liegen nur auf diesem Gerät.",synced:"Alles in Drive gespeichert, zuletzt um {t} Uhr.",pending:"Änderungen sind noch nicht in Drive.",
@@ -318,7 +319,7 @@ const T={
   save:"Kaydet",del:"Sil",cancel:"Kapat",newItem:"+ Kalem",newGoal:"+ Hedef",editItem:"Kalemi düzenle",newItemT:"Yeni kalem",
   kIn:"Gelir",kOut:"Gider",kSave:"Birikim",perMonth:"aylık",ends:"bitiyor",ended:"bitti",
   planned:"Planlanan",limit:"Bütçe",over:"bütçe aşıldı",noLimit:"Bütçe girilmedi",budgetHint:"Seçilen ayda kategori başına aylık paylar. Uyarı almak için bütçe girin.",
-  target:"Hedef",paid:"Ödenen",open:"Kalan",rate:"Aylık taksit",monthsLeft:"yaklaşık {n} ay kaldı",done:"Tamamlandı",goalEdit:"Hedefi düzenle",goalName:"Açıklama",
+  target:"Hedef",paid:"Ödenen",alsoIn:"ayrıca",link:"Bağlı kalem",noLink:"– yok –",linkHint:"Ödenen her ay kalemin ödemesi kadar otomatik artar. Taksit kalemden gelir.",open:"Kalan",rate:"Aylık taksit",monthsLeft:"yaklaşık {n} ay kaldı",done:"Tamamlandı",goalEdit:"Hedefi düzenle",goalName:"Açıklama",
   pickMonths:"{n} ödeme ayı seçin.",convert:"Aylık pay aynı kalsın diye ödeme tutarı {a} yerine {b} olarak hesaplandı.",
   shareCalc:"Aylık pay: {s}",language:"Dil",drive:"Google Drive",connect:"Google Drive'a bağlan",syncNow:"Şimdi eşitle",
   notLinked:"Bağlı değil. Veriler sadece bu cihazda.",synced:"Her şey Drive'da, son eşitleme {t}.",pending:"Değişiklikler henüz Drive'da değil.",
@@ -360,9 +361,9 @@ S.data=load();if(!S.data.users)S.data.users=[];
 
 /* ================= Anmeldung (nur Ansichtstrennung, kein echter Datenschutz) ================= */
 const USERS={olgun:"Olgun",pinar:"Pinar"};
-S.user=null;try{const u=localStorage.getItem("hh_user");if(USERS[u])S.user=u}catch{}
+S.user="olgun";try{localStorage.removeItem("hh_user")}catch{}
 S.login={step:"who",user:null,setup:false,msg:""};
-const isP=()=>S.user==="pinar";
+const isP=()=>false;
 const getUser=id=>(S.data.users||[]).find(u=>u.id===id);
 async function pinHash(u,p){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("haushalt|"+u+"|"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function setPin(id,pin,initial){
@@ -430,6 +431,8 @@ function render(){
   const v={month:viewMonth,items:viewItems,budget:viewBudget,goals:viewGoals}[S.view];
   $("#main").innerHTML=v();updateDot();
 }
+function modeSeg(){return `<div class="seg" role="group"><button type="button" data-mode="due" aria-pressed="${S.mode==="due"}">${t("due")}</button><button type="button" data-mode="share" aria-pressed="${S.mode==="share"}">${t("share")}</button></div>
+  <p class="note" style="margin:-6px 0 0">${S.mode==="due"?t("dueHint"):t("shareHint")}</p>`}
 function monthNav(){return `<div class="monthnav"><button type="button" data-act="prev" aria-label="‹">‹</button><b>${ymLabel(S.ym)}</b><button type="button" data-act="next" aria-label="›">›</button></div>`}
 function viewMonth(){
   const m=month(S.ym),v=m[S.mode];
@@ -454,8 +457,7 @@ function viewMonth(){
   const ending=S.data.items.filter(i=>i.end&&i.end>=S.ym&&i.end<=ymAdd(S.ym,11)).sort((a,b)=>a.end.localeCompare(b.end));
   const endList=ending.length?`<div><div class="grp">${t("ending")}</div>${ending.map(i=>`<div class="row"><div class="n"><b>${esc(nm(i))}</b><div class="m">${t("lastPay")}: ${ymLabel(i.end)}</div></div><span class="a">${i.kind==="in"?"−":"+"}${eur(share(i))}</span></div>`).join("")}</div>`:"";
   return `${monthNav()}
-  <div class="seg" role="group"><button type="button" data-mode="due" aria-pressed="${S.mode==="due"}">${t("due")}</button><button type="button" data-mode="share" aria-pressed="${S.mode==="share"}">${t("share")}</button></div>
-  <p class="note" style="margin:-6px 0 0">${S.mode==="due"?t("dueHint"):t("shareHint")}</p>
+  ${modeSeg()}
   ${P?`<div class="tiles" style="grid-template-columns:1fr">${tile("t-out",t("expenses"),v.out)}</div>`:`<div class="tiles">${tile("t-in",t("income"),v.in)}${tile("t-out",t("expenses"),v.out)}${tile("t-save",t("saving"),v.save)}${tile("t-rest"+(v.rest<0?" neg":""),t("rest"),v.rest)}</div>`}
   ${!P&&S.mode==="due"&&(m.reserveIn||m.reserveOut)?`<div class="warnline">${t("reserveIn")}: <b class="num">${eur(m.reserveIn)}</b>${m.reserveOut?`<br>${t("reserveOut")}: <b class="num">${eur(m.reserveOut)}</b>`:""}</div>`:""}
   <section class="sec"><h3>${t("byCat")}</h3>${total>0?`<div class="ringwrap">${ring}<div class="legend">${legend}</div></div>`:`<p class="note">–</p>`}</section>
@@ -485,7 +487,7 @@ function matchItem(i,q){
 }
 function viewItems(){
   S.q="";
-  return `${monthNav()}<div id="itemList" style="display:flex;flex-direction:column;gap:14px">${itemsList()}</div>`;
+  return `${monthNav()}${modeSeg()}<div id="itemList" style="display:flex;flex-direction:column;gap:14px">${itemsList()}</div>`;
 }
 function itemsList(){
   const it=isP()?S.data.items.filter(i=>i.kind==="out"):S.data.items;if(!it.length)return `<p class="note">${t("empty")}</p>`;
@@ -494,12 +496,12 @@ function itemsList(){
     return `<p class="note" style="margin:0">${t("hits",{n:l.length})}</p>`+(l.length?`<section class="sec">${l.map(i=>{const c=catById(i.cat);return itemRow(i).replace('</b>',`</b><span class="badge">${esc(i.kind==="out"?(c?nm(c):t("noCat")):i.kind==="in"?(c?t("kIn")+" · "+nm(c):t("kIn")):t("kSave"))}</span>`)}).join("")}</section>`:`<p class="note">${t("noHits")}</p>`)}
   const head=parts=>`${ymLabel(S.ym,true)}: `+parts.map(([k,v])=>`<span class="${k==="in"?"pos":k==="out"?"neg":""}">${money(k,v)}</span>`).join(" / ");
   const grp=(title,list,right)=>list.length?`<section class="sec"><div class="grp"><span>${esc(title)}</span><span class="num">${right}</span></div>${list.map(itemRow).join("")}</section>`:"";
-  const tot=l=>r2(l.reduce((a,i)=>a+(active(i,S.ym)?share(i):0),0));
+  const tot=l=>r2(l.reduce((a,i)=>a+(!active(i,S.ym)?0:S.mode==="due"?(dueIn(i,S.ym)?i.amount:0):share(i)),0));
   const actFirst=(a,b)=>(active(b,S.ym)?1:0)-(active(a,S.ym)?1:0);
   const catPos=i=>{const k=cats().findIndex(c=>c.id===i.cat);return k<0?1e9:k};
   const ins=it.filter(i=>i.kind==="in").sort((a,b)=>actFirst(a,b)||catPos(a)-catPos(b)),sav=it.filter(i=>i.kind==="save").sort(actFirst);
   let h="";
-  const grpIn=(list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(t("income"))}</span><span class="num">${head([["in",sum]])}</span></div>${list.map(i=>{const c=catById(i.cat);const r=itemRow(i);return c?r.replace('</b>',`</b><span class="badge">${esc(nm(c))}</span>`):r}).join("")}</section>`:"";
+  const grpIn=(list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(t("income"))}</span><span class="num">${head([["in",sum]])}</span></div>${list.map(i=>{const c=catById(i.cat);const r=itemRow(i);return c?r.replace('</b>',`</b><span class="badge">${esc(t("alsoIn"))} ${esc(nm(c))}</span>`):r}).join("")}</section>`:"";
   h+=(S.sel||isP())?"":grpIn(ins,tot(ins))+grp(t("saving"),sav,head([["save",tot(sav)]]));
   const showIn=!(S.sel||isP());
   for(const c of cats()){const o=it.filter(i=>i.kind==="out"&&i.cat===c.id),n=showIn?it.filter(i=>i.kind==="in"&&i.cat===c.id):[];
@@ -517,12 +519,16 @@ function viewBudget(){
     ${b!=null?`<div class="bar${over?" over":""}"><i style="width:${pct}%"></i></div>`:`<div class="note">${t("noLimit")}</div>`}</div>`}).join("");
   return `${monthNav()}<section class="sec"><h3>${t("budget")}</h3><p class="note" style="margin:0">${t("budgetHint")}</p>${rows}</section>`;
 }
+const goalItem=x=>x.link?S.data.items.find(i=>i.id===x.link):null;
+function goalPaid(x){const it=goalItem(x);if(!it||!x.linkYm)return x.paid;let p=x.paid,ym=ymAdd(x.linkYm,1);const now=ymOf(new Date());
+  while(ym<=now){if(dueIn(it,ym))p+=it.amount;ym=ymAdd(ym,1)}return r2(p)}
+const goalRate=x=>{const it=goalItem(x);return it?share(it):x.rate};
 function viewGoals(){
   const g=S.data.goals||[];
-  return g.map(x=>{const open=r2(Math.max(0,x.target-x.paid));const pct=x.target?Math.min(100,x.paid/x.target*100):0;const n=x.rate>0?Math.ceil(open/x.rate):null;
+  return g.map(x=>{const paid=goalPaid(x),rate=goalRate(x),li=goalItem(x);const open=r2(Math.max(0,x.target-paid));const pct=x.target?Math.min(100,paid/x.target*100):0;const n=rate>0?Math.ceil(open/rate):null;
     return `<button type="button" class="rowbtn" data-goal="${x.id}"><section class="sec"><div class="grp"><span>${esc(nm(x))}</span><span class="num">${eur(x.target)}</span></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="tiles"><div class="tile"><span class="lbl">${t("paid")}</span><span class="val">${eur(x.paid)}</span></div><div class="tile"><span class="lbl">${t("open")}</span><span class="val">${eur(open)}</span><span class="sub">${open<=0?t("done"):n?t("monthsLeft",{n}):""}</span></div></div>
+    <div class="tiles"><div class="tile"><span class="lbl">${t("paid")}</span><span class="val">${eur(paid)}</span>${li?`<span class="sub">${esc(nm(li))}: ${eur(rate)} ${t("perMonth")}</span>`:""}</div><div class="tile"><span class="lbl">${t("open")}</span><span class="val">${eur(open)}</span><span class="sub">${open<=0?t("done"):n?t("monthsLeft",{n}):""}</span></div></div>
     ${x.note?`<p class="note" style="margin:0">${esc(x.note)}</p>`:""}</section></button>`}).join("")||`<p class="note">–</p>`;
 }
 
@@ -574,20 +580,16 @@ function openGoal(id){
     <label class="f full">${t("goalName")} (DE)<input id="gDe" value="${esc(g.de)}"></label>
     <label class="f full">${t("goalName")} (TR)<input id="gTr" value="${esc(g.tr)}"></label>
     <label class="f">${t("target")}<input id="gT" class="num" inputmode="decimal" value="${String(g.target).replace(".",",")}"></label>
-    <label class="f">${t("paid")}<input id="gP" class="num" inputmode="decimal" value="${String(g.paid).replace(".",",")}"></label>
-    <label class="f">${t("rate")}<input id="gR" class="num" inputmode="decimal" value="${String(g.rate).replace(".",",")}"></label>
-    <label class="f full">${t("note")}<input id="gN" value="${esc(g.note||"")}"></label></div>
+    <label class="f full">${t("link")}<select id="gL"><option value="">${esc(t("noLink"))}</option>${S.data.items.filter(i=>i.kind!=="in").map(i=>`<option value="${i.id}" ${g.link===i.id?"selected":""}>${esc(nm(i))} (${eur(i.amount)})</option>`).join("")}</select></label>
+    <label class="f">${t("paid")}<input id="gP" class="num" inputmode="decimal" value="${String(id?goalPaid(g):g.paid).replace(".",",")}"></label>
+    <label class="f" ${g.link?"hidden":""}>${t("rate")}<input id="gR" class="num" inputmode="decimal" value="${String(g.rate).replace(".",",")}"></label>
+    <label class="f full">${t("note")}<input id="gN" value="${esc(g.note||"")}"></label><p class="note full" style="grid-column:1/-1;margin:0">${t("linkHint")}</p></div>
     <div class="btnrow"><button type="button" class="btn primary" data-act="saveGoal">${t("save")}</button>${g.id?`<button type="button" class="btn danger" data-act="delGoal">${t("del")}</button>`:""}</div>`);
 }
 function openSettings(){
   const st=driveStatus();
-  const pinIn=id=>`<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password">`;
   const head=`
   <section class="sec" style="margin-top:12px"><h3>${t("language")}</h3><div class="seg"><button type="button" data-lang="de" aria-pressed="${LANG==="de"}">Deutsch</button><button type="button" data-lang="tr" aria-pressed="${LANG==="tr"}">Türkçe</button></div></section>
-  <section class="sec" style="margin-top:12px"><h3>${t("account")}</h3><p class="note" style="margin:0">${t("loggedAs",{n:USERS[S.user]})}</p>
-    ${isP()?"":`<div class="form" style="margin-top:0"><label class="f">${t("changePin")}${pinIn("pinSelf")}</label><div class="f" style="justify-content:flex-end"><button type="button" class="btn" data-act="setPin" data-user="olgun">${t("save")}</button></div>
-    <label class="f">${t("setPinP")}${pinIn("pinPinar")}</label><div class="f" style="justify-content:flex-end"><button type="button" class="btn" data-act="setPin" data-user="pinar">${t("save")}</button></div></div>`}
-    <div class="btnrow" style="margin-top:0"><button type="button" class="btn danger" data-act="logout">${t("logout")}</button></div></section>
   <section class="sec" style="margin-top:12px"><h3>${t("drive")}</h3><p class="status" style="margin:0">${esc(st)}</p>
     <div class="btnrow" style="margin-top:0">${S.data.driveLinked||tokenValid()?`<button type="button" class="btn primary" data-act="sync">${t("syncNow")}</button>`:`<button type="button" class="btn primary" data-act="connect">${t("connect")}</button>`}</div></section>`;
   if(isP())return openSheet(t("settings"),head);
@@ -634,7 +636,7 @@ document.addEventListener("click",async e=>{
     persist();closeSheet();render();toast(t("saved"));return}
   if(act==="delItem"){if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=t("confirmDel");return}
     const id=S.edit.it.id;S.data.items=S.data.items.filter(i=>i.id!==id);S.data.deleted[id]=nowIso();persist();closeSheet();render();toast(t("deleted"));return}
-  if(act==="saveGoal"){const g=S.edit.g;g.de=$("#gDe").value.trim();g.tr=$("#gTr").value.trim();g.target=parseNum($("#gT").value);g.paid=parseNum($("#gP").value);g.rate=parseNum($("#gR").value);g.note=$("#gN").value.trim();g.updatedAt=nowIso();
+  if(act==="saveGoal"){const g=S.edit.g;g.de=$("#gDe").value.trim();g.tr=$("#gTr").value.trim();g.target=parseNum($("#gT").value);g.paid=parseNum($("#gP").value);g.rate=parseNum($("#gR").value);g.link=$("#gL").value||null;g.linkYm=g.link?ymOf(new Date()):null;g.note=$("#gN").value.trim();g.updatedAt=nowIso();
     if(!g.id){g.id=uid();S.data.goals.push(g)}else{const k=S.data.goals.findIndex(x=>x.id===g.id);S.data.goals[k]=g}persist();closeSheet();render();toast(t("saved"));return}
   if(act==="delGoal"){if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=t("confirmDel");return}
     const id=S.edit.g.id;S.data.goals=S.data.goals.filter(x=>x.id!==id);S.data.deleted[id]=nowIso();persist();closeSheet();render();return}
@@ -661,6 +663,7 @@ document.addEventListener("change",e=>{
   if(el.id==="fTurnus"){readItemForm();const it=S.edit.it;const old=it.turnus,nt=+el.value;
     if(old!==nt&&it.amount){const na=r2(it.amount/old*nt);S.edit.convMsg=t("convert",{a:eur(it.amount),b:eur(na)});it.amount=na}
     it.turnus=nt;it.months=defaultMonths(nt);drawItemSheet();return}
+  if(el.id==="gL"){const l=$("#gR")?.closest("label");if(l)l.hidden=!!el.value;return}
   if(el.id==="fKind"){readItemForm();drawItemSheet();return}
   if(el.id==="fAmt"||el.dataset.month){readItemForm();$("#fCalc").innerHTML=(S.edit.convMsg?esc(S.edit.convMsg)+"<br>":"")+t("shareCalc",{s:eur(share(S.edit.it))})}
 });
