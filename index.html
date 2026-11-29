@@ -422,7 +422,7 @@ function render(){
   $("#title").textContent=t("title");$("#tSettings").textContent=t("settings");
   document.body.classList.toggle("locked",!S.user);
   if(!S.user){$("#main").innerHTML="";renderLogin();return}
-  const TABS=isP()?["month","items"]:["month","items","budget","goals"];
+  const TABS=isP()?["month","items"]:["month","items","goals"];
   if(!TABS.includes(S.view))S.view="month";
   $("#tabs").style.gridTemplateColumns=`repeat(${TABS.length},1fr)`;
   $("#tabs").innerHTML=TABS.map(k=>`<button type="button" data-tab="${k}" ${S.view===k?'aria-current="page"':""}>${ICONS[k]}${t(k)}</button>`).join("");
@@ -484,8 +484,8 @@ function matchItem(i,q){
   });
 }
 function viewItems(){
-  if(S.sel)return itemsList();
-  return `<div class="search" role="search"><input type="text" inputmode="search" id="q" value="${esc(S.q)}" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))}" autocomplete="off" enterkeyhint="search"><button type="button" id="qClear" aria-label="${esc(t("clearSearch"))}" ${S.q?"":"hidden"}>×</button></div><div id="itemList" style="display:flex;flex-direction:column;gap:14px">${itemsList()}</div>`;
+  S.q="";
+  return `${monthNav()}<div id="itemList" style="display:flex;flex-direction:column;gap:14px">${itemsList()}</div>`;
 }
 function itemsList(){
   const it=isP()?S.data.items.filter(i=>i.kind==="out"):S.data.items;if(!it.length)return `<p class="note">${t("empty")}</p>`;
@@ -498,7 +498,7 @@ function itemsList(){
   const actFirst=(a,b)=>(active(b,S.ym)?1:0)-(active(a,S.ym)?1:0);
   const catPos=i=>{const k=cats().findIndex(c=>c.id===i.cat);return k<0?1e9:k};
   const ins=it.filter(i=>i.kind==="in").sort((a,b)=>actFirst(a,b)||catPos(a)-catPos(b)),sav=it.filter(i=>i.kind==="save").sort(actFirst);
-  let h=isP()?"":S.sel?`<p class="note" style="margin:0">${t("selHint")}</p>`:`<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-act="selStart">${t("selectMode")}</button></div>`;
+  let h="";
   const grpIn=(list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(t("income"))}</span><span class="num">${head([["in",sum]])}</span></div>${list.map(i=>{const c=catById(i.cat);const r=itemRow(i);return c?r.replace('</b>',`</b><span class="badge">${esc(nm(c))}</span>`):r}).join("")}</section>`:"";
   h+=(S.sel||isP())?"":grpIn(ins,tot(ins))+grp(t("saving"),sav,head([["save",tot(sav)]]));
   const showIn=!(S.sel||isP());
