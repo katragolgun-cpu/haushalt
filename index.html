@@ -201,6 +201,12 @@ header.top h1{font-size:32px;line-height:40px;font-weight:650;letter-spacing:-.0
 .grp .num{color:var(--on-surface-variant);font-weight:600}
 .note{color:var(--on-surface-variant)}
 .warnline{background:var(--warn-soft);color:#2c1600;border-radius:16px;padding:12px 14px}
+.delta{background:var(--surface-mid);border-radius:16px;padding:10px 14px;margin-top:-6px}
+.delta summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.delta summary::-webkit-details-marker{display:none}
+.delta summary::after{content:"▾";color:var(--on-surface-variant);transition:transform .2s}
+.delta[open] summary::after{transform:rotate(180deg)}
+.delta .grp{background:none;padding:10px 0 2px;font-size:13px;color:var(--on-surface-variant)}
 .bar{height:10px;background:var(--surface-high);border-radius:5px}
 .bar i{background:var(--primary);border-radius:5px}
 
@@ -296,7 +302,7 @@ const T={
   income:"Einnahmen",expenses:"Ausgaben",saving:"Sparen",rest:"Rest",due:"Zahlmonat",share:"Monatsanteil",
   dueHint:"Was in diesem Monat wirklich abgeht",shareHint:"Alles auf den Monat umgerechnet (Rücklage eingerechnet)",
   byCat:"Ausgaben nach Kategorie",special:"Diesen Monat zusätzlich fällig",noSpecial:"Keine viertel- oder jährlichen Zahlungen in diesem Monat.",
-  reserveIn:"Monatlich zurücklegen (für viertel-/jährliche Zahlungen)",reserveOut:"Diesen Monat aus der Rücklage zu zahlen",preview:"Vorschau: Rest in den nächsten 12 Monaten",ending:"Endet bald",
+  reserveIn:"Monatlich zurücklegen (für viertel-/jährliche Zahlungen)",reserveOut:"Diesen Monat aus der Rücklage zu zahlen",preview:"Vorschau: Rest in den nächsten 12 Monaten",ending:"Endet bald",vsPrev:"{d} gegenüber {m}",dGone:"Fällt weg (war im {m} fällig)",dNew:"Neu im {m} fällig",dIn:"Einnahmen anders",
   monthly:"Monatlich",quarterly:"Vierteljährlich",yearly:"Jährlich",perPay:"Betrag pro Zahlung",turnus:"Turnus",payMonths:"Zahlmonate",
   nameDe:"Bezeichnung (Deutsch)",nameTr:"Bezeichnung (Türkisch)",kind:"Art",cat:"Kategorie",end:"Endet (Monat, optional)",start:"Beginnt (Monat, optional)",starts:"ab",note:"Notiz",
   save:"Speichern",del:"Löschen",cancel:"Schließen",newItem:"+ Posten",newGoal:"+ Ziel",editItem:"Posten bearbeiten",newItemT:"Neuer Posten",
@@ -313,7 +319,7 @@ const T={
   income:"Gelirler",expenses:"Giderler",saving:"Birikim",rest:"Kalan",due:"Ödeme ayı",share:"Aylık pay",
   dueHint:"Bu ay gerçekten ödenecek olanlar",shareHint:"Her şey aya bölünmüş (yedek dahil)",
   byCat:"Kategoriye göre giderler",special:"Bu ay ek olarak ödenecek",noSpecial:"Bu ay üç aylık veya yıllık ödeme yok.",
-  reserveIn:"Her ay ayrılacak (üç aylık/yıllık ödemeler için)",reserveOut:"Bu ay birikimden ödenecek",preview:"Önizleme: önümüzdeki 12 ayda kalan",ending:"Yakında bitiyor",
+  reserveIn:"Her ay ayrılacak (üç aylık/yıllık ödemeler için)",reserveOut:"Bu ay birikimden ödenecek",preview:"Önizleme: önümüzdeki 12 ayda kalan",ending:"Yakında bitiyor",vsPrev:"{m} ayına göre {d}",dGone:"Düşenler ({m} ayında ödenmişti)",dNew:"{m} ayında yeni ödenecek",dIn:"Gelirlerde değişiklik",
   monthly:"Aylık",quarterly:"Üç aylık",yearly:"Yıllık",perPay:"Ödeme başına tutar",turnus:"Ödeme sıklığı",payMonths:"Ödeme ayları",
   nameDe:"Açıklama (Almanca)",nameTr:"Açıklama (Türkçe)",kind:"Tür",cat:"Kategori",end:"Bitiş (ay, isteğe bağlı)",start:"Başlangıç (ay, isteğe bağlı)",starts:"başlangıç",note:"Not",
   save:"Kaydet",del:"Sil",cancel:"Kapat",newItem:"+ Kalem",newGoal:"+ Hedef",editItem:"Kalemi düzenle",newItemT:"Yeni kalem",
@@ -416,6 +422,25 @@ function month(ym){
   return r;
 }
 
+// Unterschied des Rests (Zahlmonat) zum Vormonat, mit den verursachenden Posten
+function restDelta(ym){
+  const pm=ymAdd(ym,-1);
+  const eff=(i,x)=>dueIn(i,x)?(i.kind==="in"?i.amount:-i.amount):0;
+  const rows=S.data.items.map(i=>({i,d:r2(eff(i,ym)-eff(i,pm))})).filter(x=>x.d);
+  return {pm,total:r2(month(ym).due.rest-month(pm).due.rest),
+    ins:rows.filter(x=>x.i.kind==="in"),
+    gone:rows.filter(x=>x.i.kind!=="in"&&x.d>0),
+    neu:rows.filter(x=>x.i.kind!=="in"&&x.d<0)};
+}
+const signEur=d=>`<span class="${d>0?"pos":"neg"}">${d>0?"+":"−"}${eur(Math.abs(d))}</span>`;
+function deltaBox(){
+  const D=restDelta(S.ym);if(!D.total)return "";
+  const mn=ym=>MONTHS[LANG][+ym.slice(5,7)-1];
+  const list=(h,l)=>l.length?`<div class="grp">${h}</div>${l.map(x=>`<div class="row"><div class="n"><b>${esc(nm(x.i))}</b>${turnusBadge(x.i)}</div><span class="a">${signEur(x.d)}</span></div>`).join("")}`:"";
+  return `<details class="delta"><summary><span>${t("vsPrev",{d:signEur(D.total),m:mn(D.pm)})}</span></summary>
+    ${list(t("dGone",{m:mn(D.pm)}),D.gone)}${list(t("dNew",{m:mn(S.ym)}),D.neu)}${list(t("dIn"),D.ins)}</details>`;
+}
+
 /* ================= Darstellung ================= */
 const ICONS={"month": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>", "items": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01\"/></svg>", "budget": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v9l6 6\"/></svg>", "goals": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>"};
 function render(){
@@ -459,6 +484,7 @@ function viewMonth(){
   return `${monthNav()}
   ${modeSeg()}
   ${P?`<div class="tiles" style="grid-template-columns:1fr">${tile("t-out",t("expenses"),v.out)}</div>`:`<div class="tiles">${tile("t-in",t("income"),v.in)}${tile("t-out",t("expenses"),v.out)}${tile("t-save",t("saving"),v.save)}${tile("t-rest"+(v.rest<0?" neg":""),t("rest"),v.rest)}</div>`}
+  ${!P&&S.mode==="due"?deltaBox():""}
   ${!P&&S.mode==="due"&&(m.reserveIn||m.reserveOut)?`<div class="warnline">${t("reserveIn")}: <b class="num">${eur(m.reserveIn)}</b>${m.reserveOut?`<br>${t("reserveOut")}: <b class="num">${eur(m.reserveOut)}</b>`:""}</div>`:""}
   <section class="sec"><h3>${t("byCat")}</h3>${total>0?`<div class="ringwrap">${ring}<div class="legend">${legend}</div></div>`:`<p class="note">–</p>`}</section>
   <section class="sec"><h3>${t("special")}</h3>${special}</section>
