@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Haushalt</title>
-<meta name="theme-color" content="#2f4a3a">
+<meta name="theme-color" content="#f5fbf5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -128,6 +128,139 @@ body.selecting .toast{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .login input{text-align:center;font-family:var(--f-num);font-size:22px;letter-spacing:.3em}
 body.locked .wrap,body.locked .tabs,body.locked .fab{display:none!important}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+/* ===== Material 3 Expressive (wie Arztrechnungen- und Dokumente-App), nur hell, Grundton Grün =====
+   Formen wechseln beim Antippen, Bewegung mit Federn (--spring räumlich, --spring-fast kleine Teile, --effects Farbe). */
+:root{
+  --primary:#2e6b4f; --on-primary:#ffffff;
+  --primary-container:#b2f1cf; --on-primary-container:#002114;
+  --secondary-container:#d0e8d9; --on-secondary-container:#0b1f15;
+  --tertiary:#3d6373; --tertiary-container:#c1e8fb; --on-tertiary-container:#001f29;
+  --error:#ba1a1a; --error-container:#ffdad6; --on-error-container:#410002;
+  --surface-m3:#f5fbf5; --surface-lowest:#ffffff; --surface-low:#eff5ef; --surface-mid:#e9efe9; --surface-high:#e3eae4; --surface-highest:#dee4de;
+  --on-surface:#171d1a; --on-surface-variant:#404943; --outline:#707973; --outline-variant:#bfc9c1;
+  --inverse-surface:#2c322e; --inverse-on-surface:#ecf2ec;
+  --bg:var(--surface-m3); --surface:var(--surface-lowest); --sunken:var(--surface-high); --line:var(--outline-variant);
+  --ink:var(--on-surface); --muted:var(--on-surface-variant); --accent:var(--primary); --accent-ink:var(--on-primary);
+  --in:#1d6c3a; --out:#a8452f; --save:#3e5a9a; --rest:var(--primary);
+  --warn:#7a4f12; --warn-soft:#ffddb5; --bad:var(--error); --bad-soft:var(--error-container); --ok-soft:#c3efcc;
+  --f-ui:"Google Sans Flex","Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif; --f-num:var(--f-ui);
+  --r:24px; --r-sheet:32px;
+  --e1:0 1px 2px rgba(0,0,0,.12),0 1px 3px 1px rgba(0,0,0,.06);
+  --e3:0 4px 8px 3px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.16);
+  --spring:linear(0, 0.039, 0.134, 0.255, 0.383, 0.507, 0.619, 0.716, 0.796, 0.86, 0.91, 0.947, 0.973, 0.992, 1.003, 1.01, 1.014, 1.015, 1.015, 1.013, 1.012, 1.01, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1, 1, 1, 1);
+  --spring-fast:linear(0, 0.053, 0.182, 0.347, 0.52, 0.682, 0.819, 0.928, 1.006, 1.057, 1.085, 1.094, 1.092, 1.081, 1.065, 1.049, 1.033, 1.02, 1.009, 1.001, 0.995, 0.992, 0.991, 0.991, 0.992, 0.993, 0.995, 0.997, 0.998, 0.999, 1, 1, 1);
+  --effects:linear(0, 0.067, 0.206, 0.359, 0.501, 0.62, 0.717, 0.792, 0.849, 0.891, 0.922, 0.945, 0.961, 0.973, 0.981, 0.987, 0.991, 0.994, 0.996, 0.997, 1);
+  color-scheme:light}
+@media (prefers-color-scheme: dark){:root{
+  --bg:var(--surface-m3); --surface:var(--surface-lowest); --sunken:var(--surface-high); --line:var(--outline-variant);
+  --ink:var(--on-surface); --muted:var(--on-surface-variant); --accent:var(--primary); --accent-ink:var(--on-primary);
+  --in:#1d6c3a; --out:#a8452f; --save:#3e5a9a; --rest:var(--primary);
+  --warn:#7a4f12; --warn-soft:#ffddb5; --bad:var(--error); --bad-soft:var(--error-container); --ok-soft:#c3efcc; color-scheme:light}}
+body{background:var(--surface-m3);color:var(--on-surface);font-family:var(--f-ui);padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+.num{font-family:var(--f-ui);font-variant-numeric:tabular-nums;letter-spacing:0}
+
+/* Kopf: großer Titel, Einstellungen als Pille */
+header.top{padding:12px 0 4px}
+header.top h1{font-size:32px;line-height:40px;font-weight:650;letter-spacing:-.015em}
+.iconbtn{border:0;background:var(--surface-high);color:var(--on-surface-variant);border-radius:20px;min-height:40px;padding:0 18px;font-weight:600;
+  transition:border-radius .45s var(--spring-fast),background .2s var(--effects)}
+.iconbtn:active{border-radius:12px;background:var(--surface-highest)}
+.dot{top:6px;right:6px;width:8px;height:8px;border:0;background:var(--error)}
+
+/* Monatsauswahl und Umschalter (verbundene Knopfgruppe) */
+.monthnav{background:var(--surface-lowest);border:0;border-radius:28px;padding:6px}
+.monthnav b{font-size:17px;font-weight:600}
+.monthnav button{width:48px;height:44px;border-radius:22px;background:var(--surface-high);color:var(--on-surface-variant);transition:border-radius .45s var(--spring-fast),background .2s var(--effects)}
+.monthnav button:active{border-radius:12px;background:var(--surface-highest)}
+.seg{background:transparent;padding:0;gap:2px}
+.seg button{min-height:40px;background:var(--surface-high);color:var(--on-surface-variant);border-radius:8px;font-weight:600;font-size:14px;
+  transition:border-radius .45s var(--spring-fast),background .2s var(--effects)}
+.seg button:first-child{border-radius:20px 8px 8px 20px} .seg button:last-child{border-radius:8px 20px 20px 8px}
+.seg button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);border-radius:20px;box-shadow:none}
+
+/* Kacheln und Karten */
+.tile,.sec{border:0;box-shadow:none}
+.tile{background:var(--surface-lowest);border-radius:var(--r);padding:16px 18px;transition:border-radius .5s var(--spring-fast),transform .5s var(--spring-fast)}
+.tile .lbl{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
+.tile .val{font-family:var(--f-ui);font-size:24px;line-height:30px;font-weight:650}
+.t-rest{background:var(--primary-container)} .t-rest .lbl,.t-rest .sub{color:var(--on-primary-container)} .t-rest .val{color:var(--on-primary-container)}
+.t-rest.neg{background:var(--error-container)} .t-rest.neg .lbl,.t-rest.neg .sub,.t-rest.neg .val{color:var(--on-error-container)}
+.sec{background:var(--surface-lowest);border-radius:var(--r);padding:16px}
+.sec h3{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--primary)}
+.lg i{border-radius:50%}
+.lg .v{font-family:var(--f-ui)}
+.row{border-color:var(--outline-variant)}
+.row .a{font-family:var(--f-ui);font-weight:650}
+.rowbtn{border-radius:12px;transition:background .2s var(--effects)}
+.rowbtn:active{background:var(--surface-low)}
+.badge{font-weight:600;border-radius:8px;padding:2px 8px;background:var(--surface-high);color:var(--on-surface-variant)}
+.badge.q{background:var(--tertiary-container);color:var(--on-tertiary-container)}
+.badge.y{background:var(--warn-soft);color:#2c1600}
+.badge.end{background:var(--ok-soft);color:#00210c}
+.grp{background:var(--surface-mid);color:var(--on-surface);border-radius:16px;padding:10px 14px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;margin-top:0}
+.grp .num{color:var(--on-surface-variant);font-weight:600}
+.note{color:var(--on-surface-variant)}
+.warnline{background:var(--warn-soft);color:#2c1600;border-radius:16px;padding:12px 14px}
+.bar{height:10px;background:var(--surface-high);border-radius:5px}
+.bar i{background:var(--primary);border-radius:5px}
+
+/* Untere Navigation mit Pillen-Anzeige, erweiterter FAB */
+.tabs{background:var(--surface-mid);border-top:0;padding-top:12px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.tabs button{color:var(--on-surface-variant);font-size:12.5px;font-weight:600;gap:4px;background:none!important;padding:0 2px}
+.tabs button svg{width:56px;height:32px;padding:4px 16px;border-radius:16px;box-sizing:border-box;transition:background .25s var(--effects),width .5s var(--spring),padding .5s var(--spring)}
+.tabs button[aria-current="page"]{color:var(--on-surface)}
+.tabs button[aria-current="page"] svg{background:var(--secondary-container);color:var(--on-secondary-container);width:64px;padding:4px 20px}
+.fab{bottom:calc(100px + env(safe-area-inset-bottom,0px));min-height:56px;padding:0 22px;border-radius:16px;background:var(--primary-container);color:var(--on-primary-container);
+  box-shadow:var(--e3);font:600 16px var(--f-ui);transition:border-radius .5s var(--spring-fast),transform .5s var(--spring-fast)}
+.fab:active{border-radius:28px;transform:scale(.96)}
+.selbar{background:var(--surface-mid);border-top:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:var(--e1);bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+
+/* Knöpfe als Pillen; beim Drücken werden die Ecken kleiner */
+.btn{min-height:40px;border:1px solid var(--outline);background:transparent;color:var(--primary);border-radius:20px;padding:0 18px;font-size:14px;font-weight:600;
+  transition:border-radius .45s var(--spring-fast),background .2s var(--effects)}
+.btn:active{border-radius:10px;background:rgba(46,107,79,.1)}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn.primary:active{background:#245a41}
+.btn.danger{color:var(--error);border-color:var(--error)}
+.catrow .tools .btn{padding:0 14px;min-height:36px}
+
+/* Blätter von unten */
+.scrim{background:rgba(0,0,0,.32)}
+.sheet{background:var(--surface-low);border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+.sheet-head{background:var(--surface-low);border-bottom:0;padding:26px 0 12px}
+.sheet-head::before{content:"";position:absolute;top:10px;left:50%;width:32px;height:4px;margin-left:-16px;border-radius:2px;background:var(--outline-variant)}
+.sheet-head h2{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.01em}
+.calc{background:var(--surface-lowest);border-radius:12px}
+@media (prefers-reduced-motion:no-preference){
+  .sheet{animation:m3up .55s var(--spring)} .scrim{animation:m3fade .3s var(--effects)}
+  @keyframes m3up{from{transform:translateY(40%)}to{transform:none}} @keyframes m3fade{from{opacity:0}to{opacity:1}}}
+
+/* Formular: umrandete Felder, Monatswahl als Chips */
+input,select{font-family:var(--f-ui);color:var(--on-surface);background:var(--surface-lowest);border:1px solid var(--outline);border-radius:8px;padding:12px 14px}
+input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+input.num{font-family:var(--f-ui)}
+label.f{font-size:13px;color:var(--on-surface-variant)}
+.months label{border-color:var(--outline-variant);border-radius:8px;min-height:36px;font-weight:500;background:transparent;color:var(--on-surface-variant)}
+.months label:has(input:checked){background:var(--secondary-container);color:var(--on-secondary-container);border-color:transparent}
+.selrow input{padding:0}
+
+/* Suche als Pille */
+.search input{height:56px;border:0;border-radius:28px;background:var(--surface-high);padding:0 48px 0 20px}
+.search input:focus{background:var(--surface-highest);box-shadow:none}
+.search button{width:44px;height:44px;border-radius:50%;font-size:24px}
+
+/* Anmeldung */
+.login{background:var(--surface-m3)}
+.login h1{font-size:32px;font-weight:650;letter-spacing:-.015em}
+.login .who button{border:0;background:var(--surface-lowest);border-radius:28px;font-weight:600;transition:border-radius .5s var(--spring-fast),transform .5s var(--spring-fast),background .2s var(--effects)}
+.login .who button:active{border-radius:16px;transform:scale(.97)}
+.login .who button[aria-pressed="true"]{background:var(--secondary-container);color:var(--on-secondary-container)}
+.login input{font-family:var(--f-ui)}
+
+/* Snackbar */
+.toast{background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:8px;padding:14px 16px;box-shadow:var(--e3);bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+.row.inactive .n,.row.inactive .a{opacity:.45}
 </style>
 </head>
 <body>
@@ -304,7 +437,7 @@ function viewMonth(){
   if(total>0){let acc=0;const R=52,C=2*Math.PI*R;
     ring=`<svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="${esc(t("byCat"))}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--sunken)" stroke-width="22"/>`+
       entries.map(([id,x])=>{const len=x/total*C;const s=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${catColor(id)}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"/>`;acc+=len;return s}).join("")+
-      `<text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(t("expenses"))}</text><text x="70" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" font-family="ui-monospace,monospace">${Math.round(total).toLocaleString("de-DE")} €</text></svg>`}
+      `<text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(t("expenses"))}</text><text x="70" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" >${Math.round(total).toLocaleString("de-DE")} €</text></svg>`}
   const legend=entries.map(([id,x])=>`<div class="lg"><i style="background:${catColor(id)}"></i><span>${esc(nm(catById(id)||{de:"Ohne Kategorie",tr:"Kategorisiz"}))}</span><span class="v">${eur(x)}</span></div>`).join("");
   const P=isP();
   const specL=P?m.special.filter(i=>i.kind==="out"):m.special;
@@ -332,7 +465,7 @@ function itemRow(i){
   const startB=i.start&&i.start>S.ym?`<span class="badge q">${t("starts")} ${ymLabel(i.start,true)} ${i.start.slice(0,4)}</span>`:"";
   const endB=i.end?`<span class="badge end">${i.end<S.ym?t("ended"):t("ends")} ${ymLabel(i.end,true)} ${i.end.slice(0,4)}</span>`:"";
   const sub=i.turnus>1?`${eur(share(i))} ${t("perMonth")} · ${(i.months||[]).map(x=>MSHORT[LANG][x-1]).join(", ")}`:(i.note?esc(i.note):"");
-  const inner=`<div class="row"><div class="n"><b>${esc(nm(i))}</b>${turnusBadge(i)}${startB}${endB}${sub?`<div class="m">${sub}</div>`:""}</div><span class="a">${eur(i.amount)}</span></div>`;
+  const inner=`<div class="row${active(i,S.ym)?"":" inactive"}"><div class="n"><b>${esc(nm(i))}</b>${turnusBadge(i)}${startB}${endB}${sub?`<div class="m">${sub}</div>`:""}</div><span class="a">${eur(i.amount)}</span></div>`;
   return isP()?`<div>${inner}</div>`:`<button type="button" class="rowbtn" data-item="${i.id}">${inner}</button>`;
 }
 function matchItem(i,q){
@@ -356,13 +489,14 @@ function itemsList(){
   const q=S.sel?"":S.q.trim();
   if(q){const l=it.filter(i=>matchItem(i,q)).sort((a,b)=>nm(a).localeCompare(nm(b)));
     return `<p class="note" style="margin:0">${t("hits",{n:l.length})}</p>`+(l.length?`<section class="sec">${l.map(i=>{const c=catById(i.cat);return itemRow(i).replace('</b>',`</b><span class="badge">${esc(i.kind==="out"?(c?nm(c):t("noCat")):i.kind==="in"?t("kIn"):t("kSave"))}</span>`)}).join("")}</section>`:`<p class="note">${t("noHits")}</p>`)}
-  const grp=(title,list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(title)}</span><span class="num">${eur(sum)} ${t("perMonth")}</span></div>${list.map(itemRow).join("")}</section>`:"";
-  const tot=l=>l.reduce((a,i)=>a+(active(i,S.ym)?share(i):0),0);
-  const ins=it.filter(i=>i.kind==="in"),sav=it.filter(i=>i.kind==="save");
+  const grp=(title,list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(title)}</span><span class="num">${ymLabel(S.ym,true)}: ${eur(sum)}</span></div>${list.map(itemRow).join("")}</section>`:"";
+  const tot=l=>r2(l.reduce((a,i)=>a+(active(i,S.ym)?share(i):0),0));
+  const actFirst=(a,b)=>(active(b,S.ym)?1:0)-(active(a,S.ym)?1:0);
+  const ins=it.filter(i=>i.kind==="in").sort(actFirst),sav=it.filter(i=>i.kind==="save").sort(actFirst);
   let h=isP()?"":S.sel?`<p class="note" style="margin:0">${t("selHint")}</p>`:`<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-act="selStart">${t("selectMode")}</button></div>`;
   h+=(S.sel||isP())?"":grp(t("income"),ins,tot(ins))+grp(t("saving"),sav,tot(sav));
-  for(const c of cats()){const l=it.filter(i=>i.kind==="out"&&i.cat===c.id).sort((a,b)=>b.amount/b.turnus-a.amount/a.turnus);h+=grp(nm(c),l,tot(l))}
-  const none=it.filter(i=>i.kind==="out"&&!catById(i.cat));h+=grp(t("noCat"),none,tot(none));
+  for(const c of cats()){const l=it.filter(i=>i.kind==="out"&&i.cat===c.id).sort((a,b)=>actFirst(a,b)||b.amount/(b.turnus||1)-a.amount/(a.turnus||1));h+=grp(nm(c),l,tot(l))}
+  const none=it.filter(i=>i.kind==="out"&&!catById(i.cat)).sort(actFirst);h+=grp(t("noCat"),none,tot(none));
   return h;
 }
 function viewBudget(){
