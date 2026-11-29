@@ -261,6 +261,8 @@ label.f{font-size:13px;color:var(--on-surface-variant)}
 .toast{background:var(--inverse-surface);color:var(--inverse-on-surface);border-radius:8px;padding:14px 16px;box-shadow:var(--e3);bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 .row.inactive .n,.row.inactive .a{opacity:.45}
+.grp{gap:12px} .grp .num{text-align:right}
+.pos{color:var(--in)} .neg{color:var(--out)} .grp .num .pos,.grp .num .neg{font-weight:650}
 </style>
 </head>
 <body>
@@ -330,6 +332,7 @@ const MSHORT={de:["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","
 let LANG="de";try{LANG=localStorage.getItem("hh_lang")||"de"}catch{}
 const t=(k,v={})=>(T[LANG][k]||T.de[k]||k).replace(/\{(\w+)\}/g,(_,x)=>v[x]);
 const eur=n=>(+n||0).toLocaleString(LANG==="tr"?"tr-TR":"de-DE",{style:"currency",currency:"EUR"});
+const money=(k,v)=>(k==="in"?"+":k==="out"?"−":"")+eur(v);
 const nm=o=>(LANG==="tr"&&o.tr)?o.tr:(o.de||o.tr||"");
 const ymOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 const ymAdd=(ym,n)=>{let [y,m]=ym.split("-").map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+"-"+String(m).padStart(2,"0")};
@@ -465,7 +468,7 @@ function itemRow(i){
   const startB=i.start&&i.start>S.ym?`<span class="badge q">${t("starts")} ${ymLabel(i.start,true)} ${i.start.slice(0,4)}</span>`:"";
   const endB=i.end?`<span class="badge end">${i.end<S.ym?t("ended"):t("ends")} ${ymLabel(i.end,true)} ${i.end.slice(0,4)}</span>`:"";
   const sub=i.turnus>1?`${eur(share(i))} ${t("perMonth")} · ${(i.months||[]).map(x=>MSHORT[LANG][x-1]).join(", ")}`:(i.note?esc(i.note):"");
-  const inner=`<div class="row${active(i,S.ym)?"":" inactive"}"><div class="n"><b>${esc(nm(i))}</b>${turnusBadge(i)}${startB}${endB}${sub?`<div class="m">${sub}</div>`:""}</div><span class="a">${eur(i.amount)}</span></div>`;
+  const inner=`<div class="row${active(i,S.ym)?"":" inactive"}"><div class="n"><b>${esc(nm(i))}</b>${turnusBadge(i)}${startB}${endB}${sub?`<div class="m">${sub}</div>`:""}</div><span class="a ${i.kind==="in"?"pos":i.kind==="out"?"neg":""}">${money(i.kind,i.amount)}</span></div>`;
   return isP()?`<div>${inner}</div>`:`<button type="button" class="rowbtn" data-item="${i.id}">${inner}</button>`;
 }
 function matchItem(i,q){
@@ -489,16 +492,20 @@ function itemsList(){
   const q=S.sel?"":S.q.trim();
   if(q){const l=it.filter(i=>matchItem(i,q)).sort((a,b)=>nm(a).localeCompare(nm(b)));
     return `<p class="note" style="margin:0">${t("hits",{n:l.length})}</p>`+(l.length?`<section class="sec">${l.map(i=>{const c=catById(i.cat);return itemRow(i).replace('</b>',`</b><span class="badge">${esc(i.kind==="out"?(c?nm(c):t("noCat")):i.kind==="in"?(c?t("kIn")+" · "+nm(c):t("kIn")):t("kSave"))}</span>`)}).join("")}</section>`:`<p class="note">${t("noHits")}</p>`)}
-  const grp=(title,list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(title)}</span><span class="num">${ymLabel(S.ym,true)}: ${eur(sum)}</span></div>${list.map(itemRow).join("")}</section>`:"";
+  const head=parts=>`${ymLabel(S.ym,true)}: `+parts.map(([k,v])=>`<span class="${k==="in"?"pos":k==="out"?"neg":""}">${money(k,v)}</span>`).join(" / ");
+  const grp=(title,list,right)=>list.length?`<section class="sec"><div class="grp"><span>${esc(title)}</span><span class="num">${right}</span></div>${list.map(itemRow).join("")}</section>`:"";
   const tot=l=>r2(l.reduce((a,i)=>a+(active(i,S.ym)?share(i):0),0));
   const actFirst=(a,b)=>(active(b,S.ym)?1:0)-(active(a,S.ym)?1:0);
   const catPos=i=>{const k=cats().findIndex(c=>c.id===i.cat);return k<0?1e9:k};
   const ins=it.filter(i=>i.kind==="in").sort((a,b)=>actFirst(a,b)||catPos(a)-catPos(b)),sav=it.filter(i=>i.kind==="save").sort(actFirst);
   let h=isP()?"":S.sel?`<p class="note" style="margin:0">${t("selHint")}</p>`:`<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-act="selStart">${t("selectMode")}</button></div>`;
-  const grpIn=(list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(t("income"))}</span><span class="num">${ymLabel(S.ym,true)}: ${eur(sum)}</span></div>${list.map(i=>{const c=catById(i.cat);const r=itemRow(i);return c?r.replace('</b>',`</b><span class="badge">${esc(nm(c))}</span>`):r}).join("")}</section>`:"";
-  h+=(S.sel||isP())?"":grpIn(ins,tot(ins))+grp(t("saving"),sav,tot(sav));
-  for(const c of cats()){const l=it.filter(i=>i.kind==="out"&&i.cat===c.id).sort((a,b)=>actFirst(a,b)||b.amount/(b.turnus||1)-a.amount/(a.turnus||1));h+=grp(nm(c),l,tot(l))}
-  const none=it.filter(i=>i.kind==="out"&&!catById(i.cat)).sort(actFirst);h+=grp(t("noCat"),none,tot(none));
+  const grpIn=(list,sum)=>list.length?`<section class="sec"><div class="grp"><span>${esc(t("income"))}</span><span class="num">${head([["in",sum]])}</span></div>${list.map(i=>{const c=catById(i.cat);const r=itemRow(i);return c?r.replace('</b>',`</b><span class="badge">${esc(nm(c))}</span>`):r}).join("")}</section>`:"";
+  h+=(S.sel||isP())?"":grpIn(ins,tot(ins))+grp(t("saving"),sav,head([["save",tot(sav)]]));
+  const showIn=!(S.sel||isP());
+  for(const c of cats()){const o=it.filter(i=>i.kind==="out"&&i.cat===c.id),n=showIn?it.filter(i=>i.kind==="in"&&i.cat===c.id):[];
+    const l=[...n,...o].sort((a,b)=>actFirst(a,b)||(a.kind==="in"?0:1)-(b.kind==="in"?0:1)||b.amount/(b.turnus||1)-a.amount/(a.turnus||1));
+    h+=grp(nm(c),l,head(n.length?[["in",tot(n)],["out",tot(o)]]:[["out",tot(o)]]))}
+  const none=it.filter(i=>i.kind==="out"&&!catById(i.cat)).sort(actFirst);h+=grp(t("noCat"),none,head([["out",tot(none)]]));
   return h;
 }
 function viewBudget(){
